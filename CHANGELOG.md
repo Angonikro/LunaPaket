@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## 0.1.52 – Paketaktionen 
+- Die Anzeige der vorgemerkten Paketaktionen ist jetzt in der Höhe begrenzt und bei langen Listen vertikal scrollbar; die Aktionsschaltflächen bleiben davon unabhängig.
+# Scrollbares Update-Fenster
+- Die Ergebnisanzeige des Update-Wächters verwendet jetzt einen bildschirmgerechten Dialog mit vertikalem Scrollbalken.
+- Die OK-Schaltfläche bleibt außerhalb des Scrollbereichs dauerhaft sichtbar.
+- Gilt sowohl für die automatische Update-Meldung als auch für das Öffnen der Meldung über das Tray-Symbol.
+
+
 ## 0.1.51 – APT-Update-Wächter und vollständige Systemaktualisierung
 - APT-Aufruf im Update-Wächter verwendet `apt` statt `apt-get` und prüft verfügbare Änderungen mit `apt -s full-upgrade`.
 - Die Systemaktualisierung führt `apt update` und anschließend `apt -y full-upgrade` aus, damit erforderliche Abhängigkeitswechsel berücksichtigt werden.

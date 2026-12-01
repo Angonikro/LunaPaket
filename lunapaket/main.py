@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QSize, QThread, Signal, QSettings, QTimer, QAbstr
 from PySide6.QtGui import QAction, QIcon, QPixmap, QImage, QPainter, QFont, QColor, QPen
 from PySide6.QtWidgets import *
 from shiboken6 import isValid
-VERSION="0.1.51"
+VERSION="0.1.52"
 
 
 def _desktop_user_account():
@@ -1515,7 +1515,20 @@ class Window(QMainWindow):
         self.lower_content.setSizes([560, 840])
         self.flatpak_screenshot = QLabel()  # compatibility placeholder; gallery is used instead
         self.flatpak_screenshot.setVisible(False)
-        self.queue_label=QLabel("Keine vorgemerkten Änderungen"); lower_layout.addWidget(self.queue_label); self.status=QLabel("Bereit"); lower_layout.addWidget(self.status)
+        self.queue_label = QLabel("Keine vorgemerkten Änderungen")
+        self.queue_label.setWordWrap(True)
+        self.queue_label.setMinimumWidth(0)
+        self.queue_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.queue_scroll = QScrollArea()
+        self.queue_scroll.setWidgetResizable(True)
+        self.queue_scroll.setFrameShape(QFrame.NoFrame)
+        self.queue_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.queue_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.queue_scroll.setMinimumWidth(0)
+        self.queue_scroll.setMaximumHeight(82)
+        self.queue_scroll.setWidget(self.queue_label)
+        lower_layout.addWidget(self.queue_scroll)
+        self.status=QLabel("Bereit"); lower_layout.addWidget(self.status)
         # Compatibility alias: every legacy progress call now targets the
         # single activity bar at the top of the main window.
         self.catalog_progress_bar = self.catalog_activity_bar
@@ -3116,6 +3129,41 @@ class Window(QMainWindow):
                       f"AppImages: {detected} erkannt; keine Versionsprüfung verfügbar"))
         return total, "\n".join(lines)
 
+    def _show_update_watcher_dialog(self, title, message):
+        """Show the complete update list in a screen-bounded, scrollable dialog."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setModal(True)
+
+        screen = self.screen() or QApplication.primaryScreen()
+        available = screen.availableGeometry() if screen else None
+        max_height = max(280, available.height() - 100) if available else 600
+        max_width = max(420, min(680, available.width() - 80)) if available else 680
+        dialog.resize(max_width, min(520, max_height))
+        dialog.setMaximumSize(max_width, max_height)
+
+        layout = QVBoxLayout(dialog)
+        scroll = QScrollArea(dialog)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        text_label = QLabel(message)
+        text_label.setWordWrap(True)
+        text_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        text_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        content_layout.addWidget(text_label)
+        content_layout.addStretch(1)
+        scroll.setWidget(content)
+        layout.addWidget(scroll, 1)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
+
     def _init_tray_icon(self):
         self.tray_icon = QSystemTrayIcon(self)
         # Einheitliches LunaPaket-Programmsymbol statt des generischen Computer-Icons.
@@ -3209,9 +3257,7 @@ class Window(QMainWindow):
             return
         self._show_from_tray()
         title = "LunaPaket – Updates gefunden"
-        dialog = QMessageBox(QMessageBox.Information, title, message, QMessageBox.Ok, self)
-        dialog.setMinimumWidth(520)
-        dialog.exec()
+        self._show_update_watcher_dialog(title, message)
 
     def _quit_from_tray(self):
         self._quit_requested = True
@@ -3254,9 +3300,7 @@ class Window(QMainWindow):
                         body, QSystemTrayIcon.Information, 10000)
                 else:
                     title = "LunaPaket – Updates gefunden"
-                    dialog = QMessageBox(QMessageBox.Information, title, message, QMessageBox.Ok, self)
-                    dialog.setMinimumWidth(520)
-                    dialog.exec()
+                    self._show_update_watcher_dialog(title, message)
             self.settings.setValue("updates/last_notified_total", total)
             self.settings.sync()
         def failed(error):
