@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QSize, QThread, Signal, QSettings, QTimer, QAbstr
 from PySide6.QtGui import QAction, QIcon, QPixmap, QImage, QPainter, QFont, QColor, QPen
 from PySide6.QtWidgets import *
 from shiboken6 import isValid
-VERSION="0.1.52"
+VERSION="0.1.53"
 
 
 def _desktop_user_account():
@@ -767,6 +767,19 @@ def relaunch_as_root():
             command.append(f"{key}={value}")
     command += ["/usr/bin/python3", os.path.abspath(__file__), *sys.argv[1:]]
     os.execvp(command[0], command)
+def _clean_apt_cli_output(output):
+    """Entfernt nur den generischen apt-CLI-Hinweis; echte Quellenfehler bleiben sichtbar."""
+    warning = "WARNING: apt does not have a stable CLI interface"
+    lines = str(output or "").splitlines()
+    return "\n".join(line for line in lines if warning not in line).strip()
+
+
+def _apt_update_has_usable_indexes(output):
+    """Erkennt erfolgreich geladene Paketquellen trotz eines Fehlers bei einer Fremdquelle."""
+    return any(re.match(r"^(?:OK|Holen|Get|Hit):\s*\d+", line.strip(), re.IGNORECASE)
+               for line in _clean_apt_cli_output(output).splitlines())
+
+
 def cmd(args):
     try:
         timeout = 90 if len(args) > 1 and args[0] == "flatpak" and args[1] in ("remote-ls", "remotes", "list") else 1800
@@ -775,9 +788,10 @@ def cmd(args):
         if is_apt_command(args):
             log_apt_problem(args, 1, str(exc))
         raise
+    output = _clean_apt_cli_output(p.stdout) if is_apt_command(args) else p.stdout
     if p.returncode != 0 and is_apt_command(args):
-        log_apt_problem(args, p.returncode, p.stdout)
-    return p.returncode,p.stdout
+        log_apt_problem(args, p.returncode, output)
+    return p.returncode,output
 
 def flatpak_user_cmd(args):
     """Führt einen Flatpak-Befehl im echten Desktop-Benutzerkonto aus.
@@ -8394,7 +8408,8 @@ class Window(QMainWindow):
     @staticmethod
     def check_upgrades():
         rc, update_output = cmd(privileged(["apt", "update"]))
-        if rc != 0:
+        partial_source_failure = rc != 0 and _apt_update_has_usable_indexes(update_output)
+        if rc != 0 and not partial_source_failure:
             raise RuntimeError("Paketlisten konnten nicht aktualisiert werden.\n\n" + update_output)
         rc, listing = cmd(["apt", "list", "--upgradable"])
         if rc != 0:
@@ -8421,6 +8436,10 @@ class Window(QMainWindow):
             name_arch = line.split()[0].split("/", 1)[0]
             if name_arch.split(":", 1)[0] in security_names:
                 security_packages.append(line)
+        if partial_source_failure:
+            update_output = ("Paketlisten teilweise aktualisiert. Mindestens eine Paketquelle "
+                             "hat einen Fehler gemeldet; erfolgreich geladene Quellen werden verwendet.\n\n"
+                             + update_output)
         return update_output, packages, security_packages
 
     def upgrade_check_failed(self, error):
@@ -8473,7 +8492,14 @@ class Window(QMainWindow):
         lay.addWidget(table, 3)
         lay.addWidget(QLabel("APT check and available packages:" if en else "APT-Prüfung und verfügbare Pakete:"))
         log = QTextEdit(); log.setReadOnly(True); log.setMaximumHeight(110)
-        log.setPlainText(("Package lists updated successfully.\n" if en else "Paketlisten erfolgreich aktualisiert.\n") + "\n".join(packages))
+        partial_source_failure = update_output.startswith("Paketlisten teilweise aktualisiert.")
+        if partial_source_failure:
+            summary = ("Some repositories reported errors; updates from successfully refreshed repositories are shown below.\n"
+                       if en else
+                       "Mindestens eine Paketquelle hat einen Fehler gemeldet. Aktualisierungen aus erfolgreich geladenen Quellen werden trotzdem angezeigt.\n")
+        else:
+            summary = "Package lists updated successfully.\n" if en else "Paketlisten erfolgreich aktualisiert.\n"
+        log.setPlainText(summary + "\n".join(packages))
         lay.addWidget(log, 1)
         auto_close = QCheckBox("Close window after successful action" if en else "Fenster nach erfolgreicher Aktion schließen")
         self._bind_auto_close_preference(auto_close, "progress/auto_close_after_success")
@@ -8617,7 +8643,8 @@ class Window(QMainWindow):
     @staticmethod
     def find_security_updates():
         rc, update_out = cmd(privileged(["apt", "update"]))
-        if rc:
+        partial_source_failure = rc != 0 and _apt_update_has_usable_indexes(update_out)
+        if rc and not partial_source_failure:
             raise RuntimeError("Paketlisten konnten nicht aktualisiert werden:\n" + update_out)
         rc, listing = cmd(["apt", "list", "--upgradable"])
         if rc:

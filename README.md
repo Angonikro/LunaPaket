@@ -1,4 +1,4 @@
-# LunaPaket 0.1.52 – APT, Flathub, Snap und AppImage
+# LunaPaket 0.1.53 – APT, Flathub, Snap und AppImage
 
 Grafische Paketverwaltung für Debian 13 (Trixie) und kompatible Debian-Systeme.
 LunaPaket verwaltet APT-Pakete, Paketquellen und Sicherheitsupdates sowie Flatpak-Anwendungen aus Flathub und Snap-Anwendungen über eine
@@ -92,7 +92,7 @@ ZIP-Datei entpacken und in den Projektordner wechseln:
 
 ```bash
 mkdir -p ~/Programme
-unzip LunaPaket_0.1.52_GITHUB.zip -d ~/Programme
+unzip LunaPaket_0.1.53_GITHUB.zip -d ~/Programme
 cd ~/Programme/LunaPaket
 ```
 
@@ -125,7 +125,7 @@ Daher zunächst normal aus der grafischen Sitzung starten und nicht mit `sudo`.
 
 ```bash
 cd ~/Downloads
-sudo apt install ./lunapaket_0.1.52_all.deb
+sudo apt install ./lunapaket_0.1.53_all.deb
 ```
 
 Anschließend über das Anwendungsmenü oder mit `lunapaket` starten.
@@ -142,7 +142,7 @@ chmod +x build_deb.sh
 ./build_deb.sh
 ```
 
-Das Skript erstellt `dist/lunapaket_0.1.52_all.deb`.
+Das Skript erstellt `dist/lunapaket_0.1.53_all.deb`.
 Zum Bauen wird `dpkg-deb` benötigt.
 
 

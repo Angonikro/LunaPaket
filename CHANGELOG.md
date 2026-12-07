@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 0.1.53 APT Update
+- Die störende apt-CLI-Warnung wird aus der Programmausgabe entfernt.
+- Ein Fehler einer einzelnen Fremdquelle blockiert nicht mehr die gesamte Systemaktualisierung, wenn andere Quellen erfolgreich geladen wurden.
+
 ## 0.1.52 – Paketaktionen 
 - Die Anzeige der vorgemerkten Paketaktionen ist jetzt in der Höhe begrenzt und bei langen Listen vertikal scrollbar; die Aktionsschaltflächen bleiben davon unabhängig.
 # Scrollbares Update-Fenster
