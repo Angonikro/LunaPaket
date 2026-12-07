@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QSize, QThread, Signal, QSettings, QTimer, QAbstr
 from PySide6.QtGui import QAction, QIcon, QPixmap, QImage, QPainter, QFont, QColor, QPen
 from PySide6.QtWidgets import *
 from shiboken6 import isValid
-VERSION="0.1.53"
+VERSION="0.1.54"
 
 
 def _desktop_user_account():
@@ -3256,7 +3256,15 @@ class Window(QMainWindow):
             self.tray_icon.setIcon(base_icon)
 
     def _show_from_tray(self):
-        self.showNormal(); self.raise_(); self.activateWindow()
+        # Den vorherigen Maximierungszustand beim Öffnen aus dem Tray erhalten.
+        # showNormal() würde ein maximiertes Hauptfenster unnötig verkleinern.
+        was_maximized = bool(self.windowState() & Qt.WindowMaximized)
+        if was_maximized:
+            self.showMaximized()
+        else:
+            self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     def _on_tray_activated(self, reason):
         if reason == QSystemTrayIcon.Trigger:

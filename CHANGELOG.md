@@ -1,6 +1,12 @@
 # Änderungsprotokoll
 
+## 0.1.54 – Tray-Fensterzustand erhalten
+- Beim Anklicken einer Update-Meldung im Tray bleibt das Hauptfenster in seinem vorherigen Fensterzustand: Ein maximiertes Fenster bleibt maximiert und wird nicht auf Normalgröße verkleinert.
+- Die Korrektur gilt ebenso für das Öffnen von LunaPaket über das Tray-Symbol.
+- Versionsangaben, README und Debian-Paketmetadaten auf 0.1.54 aktualisiert.
+
 ## 0.1.53 APT Update
+- Beim Öffnen der Update-Ergebnisanzeige über eine Tray-Benachrichtigung bleibt das Hauptfenster maximiert, statt auf Normalgröße verkleinert zu werden.
 - Die störende apt-CLI-Warnung wird aus der Programmausgabe entfernt.
 - Ein Fehler einer einzelnen Fremdquelle blockiert nicht mehr die gesamte Systemaktualisierung, wenn andere Quellen erfolgreich geladen wurden.
 
